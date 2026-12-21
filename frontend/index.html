@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NapIQ</title>
+<meta name="claude:search" content="NapIQ, a nap tracker and productivity dashboard. Time a nap or add one by hand, rate how you woke up and how the evening went, and see charts of nap length against productivity, weekly trends and a nap history. Near-black screens with purple and lavender accents. Also a sleep diary, nap log or habit tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="NapIQ">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav id="nav" aria-label="Main">
+  <a class="brand" href="#dashboard" aria-label="NapIQ dashboard"><img class="lockup" src="brand/logo.png" alt=""><img class="mark" src="brand/mark.png" alt=""></a>
+  <a href="#dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1h-4.500v-5h-5v5H5a1 1 0 0 1-1-1Z"/></svg>Dashboard</a>
+  <a href="#log"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 8.500v7M8.500 12h7"/></svg>Log Nap</a>
+  <a href="#analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Analytics</a>
+  <a href="#history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span><span class="wide">Nap </span>History</span></a>
+  <a href="#options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg>Settings</a>
+</nav>
+
+<main id="app">
+  <header id="topbar"><img src="brand/mark.png" alt=""><img src="brand/word.png" alt="NapIQ"></header>
+  <p id="stale" class="notice" hidden>Can't reach the server. Showing what loaded earlier.</p>
+
+  <section id="view-status" class="view" hidden>
+    <div class="card empty"><img src="brand/bed.png" alt=""><h1 id="status-title" tabindex="-1">Loading your naps</h1><p id="status-text"></p><button id="retry" class="btn primary" hidden>Try again</button></div>
+  </section>
+
+  <section id="view-dashboard" class="view" hidden>
+    <header class="head">
+      <div><p id="today" class="muted"></p><h1 id="greeting" tabindex="-1"></h1><p id="overview" class="muted"></p></div>
+      <div id="head-action"></div>
+    </header>
+    <div id="now"></div>
+    <div id="stats" class="stats"></div>
+    <div class="grid">
+      <section class="card recent"><div class="card-head"><h2>Recent naps</h2><a class="textlink" href="#history">View all</a></div><ul id="recent" class="naps"></ul></section>
+      <section class="card lead" data-chart="d-length"><h2 id="finding"></h2><p id="finding-sub" class="muted"></p></section>
+      <section class="card third" data-chart="d-trend"><h2>Productivity over time</h2><p class="muted">Average evening rating each week</p></section>
+      <section class="card third" data-chart="d-wake"><h2>Wake-up rating by nap length</h2><p class="muted">How you felt, 1 to 5</p></section>
+      <section class="card third" data-chart="d-freq"><h2>Naps per week</h2><p class="muted">Every nap you logged</p></section>
+    </div>
+  </section>
+
+  <section id="view-log" class="view" hidden>
+    <header class="head"><div><h1 tabindex="-1">Log a nap</h1><p class="muted">Time it now, or add one you've already had.</p></div></header>
+    <div class="log">
+      <section id="timer-card" class="card timer-card"></section>
+      <form id="add-form" class="card" novalidate>
+        <h2>Add a past nap</h2>
+        <fieldset>
+          <legend>How long were you in bed?</legend>
+          <div class="duration">
+            <button type="button" class="btn step" data-step="-5" aria-label="5 minutes less">&minus;5</button>
+            <output id="duration-out" for="duration"><b>25</b> min</output>
+            <button type="button" class="btn step" data-step="5" aria-label="5 minutes more">+5</button>
+          </div>
+          <input id="duration" name="duration" type="range" min="1" max="180" value="25" aria-label="Minutes in bed">
+          <div class="ends"><span>1 min</span><span>3 hours</span></div>
+        </fieldset>
+        <fieldset class="when">
+          <legend>When did you lie down?</legend>
+          <label>Date<input id="date" name="date" type="date" required></label>
+          <label>Time<input id="time" name="time" type="time" required></label>
+        </fieldset>
+        <fieldset><legend>How did you feel on waking?</legend><div data-rating="feeling" data-prefix="add"></div></fieldset>
+        <fieldset><legend>How quickly did you fall asleep?</legend><div data-onset data-prefix="add"></div></fieldset>
+        <fieldset><legend>How productive was your evening?</legend><div data-rating="productivity" data-prefix="add" data-later></div></fieldset>
+        <p id="add-error" class="error" role="alert"></p>
+        <button id="add-save" class="btn primary">Save nap</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="view-wake" class="view narrow" hidden>
+    <form id="wake-form" class="card">
+      <h1 tabindex="-1">Wake check</h1><p id="wake-sub" class="muted"></p>
+      <fieldset><legend>How do you feel?</legend><div data-rating="feeling" data-prefix="wake"></div></fieldset>
+      <fieldset><legend>How quickly did you fall asleep?</legend><div data-onset data-prefix="wake"></div></fieldset>
+      <div class="actions"><button id="wake-save" class="btn primary" disabled>End nap and save</button><a class="btn" href="#log">Keep napping</a></div>
+    </form>
+  </section>
+
+  <section id="view-evening" class="view narrow" hidden>
+    <form id="evening-form" class="card">
+      <h1 tabindex="-1">Evening check</h1><p id="evening-sub" class="muted"></p>
+      <fieldset><legend id="evening-q">How productive were you this evening?</legend><div data-rating="productivity" data-prefix="evening"></div></fieldset>
+      <div class="actions"><button id="evening-save" class="btn primary" disabled>Save evening</button><a class="btn" href="#dashboard">Not yet</a></div>
+    </form>
+  </section>
+
+  <section id="view-analytics" class="view" hidden>
+    <header class="head"><div><h1 tabindex="-1">Analytics</h1><p id="a-sub" class="muted"></p></div>
+      <div id="range" class="chips" role="group" aria-label="Time range"></div></header>
+    <div class="grid">
+      <section class="card full" data-chart="a-length"><h2 id="a-finding"></h2><p id="a-finding-sub" class="muted"></p></section>
+      <section class="card half" data-chart="a-scatter"><h2>Every nap</h2><p class="muted">Minutes in bed against evening productivity</p></section>
+      <section class="card half" data-chart="a-trend"><h2>Productivity over time</h2><p class="muted">Average evening rating each week</p></section>
+      <section class="card third" data-chart="a-wake"><h2>Wake-up rating by nap length</h2><p class="muted">How you felt, 1 to 5</p></section>
+      <section class="card third" data-chart="a-onset"><h2>Productivity by sleep onset</h2><p class="muted">How quickly you fell asleep</p></section>
+      <section class="card third" data-chart="a-freq"><h2>Naps per week</h2><p class="muted">Every nap you logged</p></section>
+    </div>
+    <p class="muted foot">Nap length is time in bed, and ratings are your own. Read these as patterns, not proof.</p>
+  </section>
+
+  <section id="view-history" class="view" hidden>
+    <header class="head"><div><h1 tabindex="-1">Nap history</h1><p id="h-sub" class="muted"></p></div>
+      <div id="filter" class="chips" role="group" aria-label="Show"></div></header>
+    <section class="card"><ul id="history" class="naps"></ul><button id="more" class="btn" hidden>Show more</button></section>
+  </section>
+
+  <section id="view-options" class="view narrow" hidden>
+    <header class="head"><div><h1 tabindex="-1">Settings</h1></div></header>
+    <section class="card"><h2>Your name</h2><p class="muted">Used in your dashboard greeting. Saved on this device.</p><input id="name" type="text" maxlength="30" autocomplete="given-name" aria-label="Your name" placeholder="Add your name"></section>
+    <section class="card"><h2>Your data</h2><p id="data-text" class="muted"></p><div class="actions row"><button id="copy" class="btn">Copy naps as CSV</button><button id="clear" class="btn">Clear sample naps</button><a id="retoken" class="btn" href="#token">Change access token</a></div></section>
+    <section class="card"><h2>How naps are counted</h2><ul class="rules"><li>Nap length runs from start to wake check, so it's time in bed.</li><li>Naps over 3 hours, or with no wake check, are left out of averages and charts.</li><li>You can rate an evening the same day or the day after.</li></ul></section>
+  </section>
+
+  <section id="view-token" class="view narrow" hidden>
+    <form id="token-form" class="card"><h1 tabindex="-1">Connect to NapIQ</h1><p class="muted">Enter the access token you set on your server. It stays on this device.</p>
+      <label>Access token<input id="token" type="password" autocomplete="off" required></label>
+      <div class="actions"><button class="btn primary">Connect</button></div></form>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="vendor/chart.umd.js"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
